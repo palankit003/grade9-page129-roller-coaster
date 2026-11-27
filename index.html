@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Page 129 Lab: Ball Roller Coaster vs. Inclined Plane</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #131c31;
+      --panel-2: #1a2640;
+      --border: #2a3958;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --coaster: #38bdf8;
+      --ramp: #fbbf24;
+      --pe: #34d399;
+      --ke: #38bdf8;
+      --loss: #fb7185;
+      --total: #a78bfa;
+      --good: #6ee7b7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 18px;
+    }
+    .container {
+      max-width: 1380px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+    }
+    header h1 { font-size: 1.25rem; font-weight: 700; }
+    header p { font-size: 0.86rem; color: var(--muted); margin-top: 2px; }
+    .badge {
+      background: #064e3b;
+      color: var(--good);
+      border: 1px solid #34d399;
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      transition: all 0.2s ease;
+    }
+    .badge.friction {
+      background: #4c1d24;
+      color: #fda4af;
+      border-color: var(--loss);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.72fr 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 1020px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    canvas {
+      width: 100%;
+      display: block;
+      border-radius: 10px;
+      background: #090e1a;
+      border: 1px solid #1e293b;
+    }
+    #simCanvas { cursor: grab; }
+    #simCanvas.dragging { cursor: grabbing; }
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .controls { display: flex; flex-direction: column; gap: 12px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 9px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    button:hover { background: #233354; border-color: #475569; }
+    button:active { transform: scale(0.98); }
+    button.primary {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #fff;
+    }
+    button.primary:hover { background: #0369a1; }
+    button.active-pill {
+      background: #1d4ed8;
+      border-color: #60a5fa;
+    }
+    .slider-group {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .slider-row { display: flex; flex-direction: column; gap: 3px; }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.83rem;
+      font-weight: 600;
+    }
+    .slider-val { color: var(--coaster); font-variant-numeric: tabular-nums; }
+    .slider-val.loss { color: var(--loss); }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--coaster);
+      cursor: pointer;
+    }
+    input[type="range"].loss-slider {
+      accent-color: var(--loss);
+    }
+    .preset-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+    .preset-row button { font-size: 0.74rem; padding: 4px 9px; border-radius: 6px; }
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .tel-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .tel-title { font-size: 0.85rem; font-weight: 700; margin-bottom: 4px; }
+    .tel-speed {
+      font-size: 1.24rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 4px;
+    }
+    .tel-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 8px;
+    }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 38px 1fr 52px;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.73rem;
+      margin-bottom: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .bar-track {
+      height: 10px;
+      background: #0f172a;
+      border-radius: 5px;
+      overflow: hidden;
+      border: 1px solid #334155;
+    }
+    .bar-fill { height: 100%; transition: width 0.04s linear; }
+    .formula-box {
+      background: #0c172b;
+      border: 1px solid #1e3a5f;
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 0.83rem;
+    }
+    .formula-main {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--good);
+      margin: 4px 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .subgrid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 900px) {
+      .subgrid { grid-template-columns: 1fr; }
+    }
+    .section-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: #e2e8f0;
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #26334d;
+    }
+    .switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .switch input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--loss);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Page 129 Interactive Lab: Ball Roller Coaster vs. Inclined Plane</h1>
+        <p>Exploration Grade 9 · Chapter 7 (Fig. 7.22, Q8) — Drag peaks A–E, toggle friction, and compare final velocities</p>
+      </div>
+      <span id="modeBadge" class="badge">FRICTIONLESS · ½mv² = mgh</span>
+    </header>
+
+    <div class="grid">
+      <!-- Left: Interactive Dual-Track Canvas -->
+      <div class="card">
+        <canvas id="simCanvas" width="840" height="520"></canvas>
+        <div class="hint">
+          <span>Tip: Drag the white dots <strong>A, B, C, D, E</strong> on the roller coaster to reshape the hills &amp; valleys!</span>
+          <span id="pathInfo">Coaster path: 27.22 m | Ramp path: 16.76 m</span>
+        </div>
+      </div>
+
+      <!-- Right: Tinkering Controls + Telemetry -->
+      <div class="controls">
+        <div class="card">
+          <div class="btn-row" style="margin-bottom: 10px;">
+            <button id="btnDrop" class="primary">Drop Both Balls</button>
+            <button id="btnPause">Pause</button>
+            <button id="btnReset">Reset</button>
+          </div>
+          <div class="btn-row" style="align-items: center;">
+            <span style="font-size:0.78rem; color:var(--muted); font-weight:600;">Speed:</span>
+            <button class="speed-btn" data-speed="0.35">0.35×</button>
+            <button class="speed-btn active-pill" data-speed="0.7">0.7×</button>
+            <button class="speed-btn" data-speed="1.0">1.0×</button>
+            <button id="btnResetShape" style="margin-left:auto; font-size:0.76rem;">Reset Fig. 7.22 Shape</button>
+          </div>
+        </div>
+
+        <div class="slider-group">
+          <div class="toggle-row">
+            <label class="switch">
+              <input id="chkFriction" type="checkbox" />
+              <span>Enable Track Friction</span>
+            </label>
+            <span class="slider-val loss" id="valMu">μ = 0.00 (Off)</span>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-head">
+              <span>Friction Resistance (f = μ·mg)</span>
+              <span class="slider-val loss" id="valMuDetail">0% of weight</span>
+            </div>
+            <input id="sliderMu" class="loss-slider" type="range" min="0.00" max="0.20" step="0.01" value="0.00" />
+            <div class="preset-row">
+              <button class="mu-preset" data-mu="0.00">No Friction (0.00)</button>
+              <button class="mu-preset" data-mu="0.05">Low (0.05)</button>
+              <button class="mu-preset" data-mu="0.10">Science Park (0.10)</button>
+              <button class="mu-preset" data-mu="0.15">High (0.15)</button>
+            </div>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-head">
+              <span>Starting Height (H)</span>
+              <span class="slider-val" id="valH">5.0 m</span>
+            </div>
+            <input id="sliderH" type="range" min="2.0" max="10.0" step="0.5" value="5.0" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-head">
+              <span>Gravity (g)</span>
+              <span class="slider-val" id="valG">10.0 m/s²</span>
+            </div>
+            <input id="sliderG" type="range" min="1.6" max="25.0" step="0.2" value="10.0" />
+            <div class="preset-row">
+              <button class="g-preset" data-g="10.0">Textbook (10)</button>
+              <button class="g-preset" data-g="9.8">Earth (9.8)</button>
+              <button class="g-preset" data-g="1.6">Moon (1.6)</button>
+              <button class="g-preset" data-g="24.8">Jupiter (24.8)</button>
+            </div>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-head">
+              <span>Ball Mass (m)</span>
+              <span class="slider-val" id="valM">1.0 kg</span>
+            </div>
+            <input id="sliderM" type="range" min="0.5" max="5.0" step="0.5" value="1.0" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-head">
+              <span>Inclined Plane Span (Δx)</span>
+              <span class="slider-val" id="valRampX">16.0 m</span>
+            </div>
+            <input id="sliderRampX" type="range" min="6.0" max="16.0" step="0.5" value="16.0" />
+          </div>
+        </div>
+
+        <div class="telemetry-grid">
+          <div class="tel-box">
+            <div class="tel-title" style="color: var(--coaster);">Roller Coaster</div>
+            <div class="tel-speed" id="cSpeed">v = 0.00 m/s</div>
+            <div class="tel-sub" id="cSub">h = 5.00 m · t = 0.00 s</div>
+            <div class="bar-row">
+              <span style="color:var(--pe)">PE</span>
+              <div class="bar-track"><div id="cBarPE" class="bar-fill" style="background:var(--pe); width:100%"></div></div>
+              <span id="cValPE">50.0 J</span>
+            </div>
+            <div class="bar-row">
+              <span style="color:var(--ke)">KE</span>
+              <div class="bar-track"><div id="cBarKE" class="bar-fill" style="background:var(--ke); width:0%"></div></div>
+              <span id="cValKE">0.0 J</span>
+            </div>
+            <div class="bar-row">
+              <span style="color:var(--loss)">Loss</span>
+              <div class="bar-track"><div id="cBarLoss" class="bar-fill" style="background:var(--loss); width:0%"></div></div>
+              <span id="cValLoss">0.0 J</span>
+            </div>
+            <div class="bar-row">
+              <span style="color:var(--total)">Mech</span>
+              <div class="bar-track"><div id="cBarTot" class="bar-fill" style="background:var(--total); width:100%"></div></div>
+              <span id="cValTot">50.0 J</span>
+            </div>
+          </div>
+
+          <div class="tel-box">
+            <div class="tel-title" style="color: var(--ramp);">Inclined Plane</div>
+            <div class="tel-speed" id="rSpeed">v = 0.00 m/s</div>
+            <div class="tel-sub" id="rSub">h = 5.00 m · t = 0.00 s</div>
+            <div class="bar-row">
+              <span style="color:var(--pe)">PE</span>
+              <div class="bar-track"><div id="rBarPE" class="bar-fill" style="background:var(--pe); width:100%"></div></div>
+              <span id="rValPE">50.0 J</span>
+            </div>
+            <div class="bar-row">
+              <span style="color:var(--ke)">KE</span>
+              <div class="bar-track"><div id="rBarKE" class="bar-fill" style="background:var(--ke); width:0%"></div></div>
+              <span id="rValKE">0.0 J</span>
+            </div>
+            <div class="bar-row">
+              <span style="color:var(--loss)">Loss</span>
+              <div class="bar-track"><div id="rBarLoss" class="bar-fill" style="background:var(--loss); width:0%"></div></div>
+              <span id="rValLoss">0.0 J</span>
+            </div>
+            <div class="bar-row">
+              <span style="color:var(--total)">Mech</span>
+              <div class="bar-track"><div id="rBarTot" class="bar-fill" style="background:var(--total); width:100%"></div></div>
+              <span id="rValTot">50.0 J</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="formula-box">
+          <div style="font-weight:700; color:#bae6fd;">End Velocity Comparison (at h = 0 m):</div>
+          <div class="formula-main" id="formulaReadout">Ideal: v = √(2 × 10.0 × 5.0) = 10.00 m/s (Both equal)</div>
+          <div id="formulaNote" style="font-size:0.78rem; color:var(--muted);">
+            Without friction, changing mass (m), inclined plane span (Δx), or peaks A–E leaves both end velocities identical. Turn on friction to see why C, D, E must be lower!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="subgrid">
+      <div class="card">
+        <div class="section-title">Live Speed vs. Time Graph — v(t)</div>
+        <canvas id="graphCanvas" width="640" height="210"></canvas>
+      </div>
+      <div class="card" style="display:flex; flex-direction:column; justify-content:center; gap:8px;">
+        <div class="section-title">Page 129 Pause &amp; Ponder Q8 + Tinkering Guide</div>
+        <p style="font-size:0.84rem; color:var(--muted);">
+          <strong style="color:var(--text);">1. Energy Swap at A, B, C:</strong> At peaks A and C, height is high so Potential Energy (PE) rises and speed drops. At valley B, PE is near zero so Kinetic Energy (KE) and speed peak.
+        </p>
+        <p style="font-size:0.84rem; color:var(--muted);">
+          <strong style="color:var(--text);">2. Why C, D, E Are Lower (Turn Friction ON!):</strong> When friction is enabled, the red dashed <em>Max Reachable Height</em> line slopes down as energy turns into heat—so each peak must be lower, or the ball won't make it over!
+        </p>
+        <p style="font-size:0.84rem; color:var(--muted);">
+          <strong style="color:var(--text);">3. End Velocity With vs. Without Friction:</strong> At <code style="color:#e2e8f0;">μ = 0</code>, both tracks end at <code style="color:var(--good);">√(2gH)</code>. With friction, the longer roller coaster loses more energy than the shorter inclined plane, finishing slower.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // -----------------------------------------------------------------------
+    // Physics & Spline Interpolation (Monotone Cubic Hermite / PCHIP)
+    // -----------------------------------------------------------------------
+    const X_MAX = 16.0;
+
+    // Default Fig. 7.22 node ratios relative to H
+    const DEFAULT_NODES = [
+      { name: "Start", x: 0.0,  hRatio: 1.00, draggable: false },
+      { name: "v0",    x: 1.8,  hRatio: 0.05, draggable: false },
+      { name: "A",     x: 3.6,  hRatio: 0.72, draggable: true  },
+      { name: "B",     x: 5.4,  hRatio: 0.06, draggable: true  },
+      { name: "C",     x: 7.2,  hRatio: 0.50, draggable: true  },
+      { name: "v1",    x: 8.8,  hRatio: 0.08, draggable: false },
+      { name: "D",     x: 10.4, hRatio: 0.32, draggable: true  },
+      { name: "v2",    x: 12.0, hRatio: 0.06, draggable: false },
+      { name: "E",     x: 13.6, hRatio: 0.18, draggable: true  },
+      { name: "End",   x: 15.2, hRatio: 0.00, draggable: false },
+      { name: "Flat",  x: 16.0, hRatio: 0.00, draggable: false },
+    ];
+
+    let nodes = DEFAULT_NODES.map(n => ({ ...n }));
+
+    let params = {
+      H: 5.0,
+      g: 10.0,
+      m: 1.0,
+      rampX: 16.0,
+      mu: 0.00,
+      speedScale: 0.7,
+    };
+
+    function buildPchip(xs, ys) {
+      const n = xs.length;
+      const h = new Array(n - 1);
+      const delta = new Array(n - 1);
+      for (let i = 0; i < n - 1; i++) {
+        h[i] = xs[i + 1] - xs[i];
+        delta[i] = (ys[i + 1] - ys[i]) / h[i];
+      }
+      const d = new Array(n).fill(0);
+      for (let i = 1; i < n - 1; i++) {
+        if (delta[i - 1] * delta[i] > 0) {
+          const w1 = 2 * h[i] + h[i - 1];
+          const w2 = h[i] + 2 * h[i - 1];
+          d[i] = (w1 + w2) / (w1 / delta[i - 1] + w2 / delta[i]);
+        } else {
+          d[i] = 0;
+        }
+      }
+      d[0] = ((2 * h[0] + h[1]) * delta[0] - h[0] * delta[1]) / (h[0] + h[1]);
+      if (Math.sign(d[0]) !== Math.sign(delta[0])) d[0] = 0;
+      else if (Math.abs(d[0]) > 3 * Math.abs(delta[0])) d[0] = 3 * delta[0];
+
+      d[n - 1] = ((2 * h[n - 2] + h[n - 3]) * delta[n - 2] - h[n - 2] * delta[n - 3]) / (h[n - 2] + h[n - 3]);
+      if (Math.sign(d[n - 1]) !== Math.sign(delta[n - 2])) d[n - 1] = 0;
+      else if (Math.abs(d[n - 1]) > 3 * Math.abs(delta[n - 2])) d[n - 1] = 3 * delta[n - 2];
+
+      return function evalPchip(x) {
+        if (x <= xs[0]) return ys[0];
+        if (x >= xs[n - 1]) return ys[n - 1];
+        let i = 0;
+        while (i < n - 2 && x > xs[i + 1]) i++;
+        const t = (x - xs[i]) / h[i];
+        const t2 = t * t;
+        const t3 = t2 * t;
+        return (2 * t3 - 3 * t2 + 1) * ys[i] +
+               (t3 - 2 * t2 + t) * h[i] * d[i] +
+               (-2 * t3 + 3 * t2) * ys[i + 1] +
+               (t3 - t2) * h[i] * d[i + 1];
+      };
+    }
+
+    let simData = null;
+
+    function recomputePhysics() {
+      const { H, g, mu, rampX } = params;
+      const xsCtrl = nodes.map(n => n.x);
+      const hsCtrl = nodes.map(n => Math.max(0, Math.min(H, n.hRatio * H)));
+      const evalH = buildPchip(xsCtrl, hsCtrl);
+
+      const N = 1600;
+      const xs = new Array(N);
+      const hs = new Array(N);
+      const s = new Array(N);
+      s[0] = 0;
+      for (let i = 0; i < N; i++) {
+        xs[i] = (i / (N - 1)) * X_MAX;
+        hs[i] = Math.max(0, Math.min(H, evalH(xs[i])));
+        if (i > 0) {
+          s[i] = s[i - 1] + Math.hypot(xs[i] - xs[i - 1], hs[i] - hs[i - 1]);
+        }
+      }
+      const sTotal = s[N - 1];
+
+      const dhds = new Array(N);
+      for (let i = 0; i < N; i++) {
+        const i0 = Math.max(0, i - 1);
+        const i1 = Math.min(N - 1, i + 1);
+        const ds = s[i1] - s[i0];
+        dhds[i] = ds > 1e-9 ? (hs[i1] - hs[i0]) / ds : 0;
+      }
+
+      function interpGrid(sVal, arr) {
+        if (sVal <= 0) return arr[0];
+        if (sVal >= sTotal) return arr[N - 1];
+        let lo = 0, hi = N - 1;
+        while (hi - lo > 1) {
+          const mid = (lo + hi) >> 1;
+          if (s[mid] <= sVal) lo = mid; else hi = mid;
+        }
+        const frac = (sVal - s[lo]) / Math.max(1e-9, s[hi] - s[lo]);
+        return arr[lo] + frac * (arr[hi] - arr[lo]);
+      }
+
+      // Signed-velocity ODE along coaster (handles rolling back/settling if high friction stalls on a hill!)
+      const dt = 0.002;
+      const cT = [], cX = [], cH = [], cV = [], cS = [], cLossSpec = [];
+      let t = 0, sCur = 0, vCur = 0, distTravelled = 0;
+      let stalled = false;
+      let stallFrames = 0;
+
+      while (sCur < sTotal && t < 18.0) {
+        const xCur = interpGrid(sCur, xs);
+        const hCur = interpGrid(sCur, hs);
+        const slope = interpGrid(sCur, dhds);
+        const speedAbs = Math.abs(vCur);
+        const lossSpec = Math.max(0, g * H - (g * hCur + 0.5 * vCur * vCur));
+
+        cT.push(t);
+        cX.push(xCur);
+        cH.push(hCur);
+        cV.push(speedAbs);
+        cS.push(distTravelled);
+        cLossSpec.push(lossSpec);
+
+        let accel;
+        if (speedAbs > 0.02) {
+          accel = -g * slope - Math.sign(vCur) * mu * g;
+          stallFrames = 0;
+        } else {
+          // Near rest: check if gravity overcomes static friction
+          if (Math.abs(slope) > mu) {
+            accel = -g * slope - Math.sign(-slope) * mu * g;
+            stallFrames = 0;
+          } else {
+            accel = 0;
+            vCur = 0;
+            stallFrames++;
+            if (stallFrames > 60 && t > 0.2) {
+              stalled = true;
+              break;
+            }
+          }
+        }
+
+        const vNext = vCur + accel * dt;
+        // Prevent friction chattering across zero when slope isn't steep enough
+        if (vCur !== 0 && Math.sign(vNext) !== Math.sign(vCur) && Math.abs(slope) <= mu) {
+          vCur = 0;
+        } else {
+          vCur = vNext;
+        }
+
+        const dsStep = vCur * dt;
+        distTravelled += Math.abs(dsStep);
+        sCur = Math.max(0, sCur + dsStep);
+        t += dt;
+      }
+
+      const reachedEnd = sCur >= sTotal - 1e-4;
+      const vEndCoaster = reachedEnd ? Math.abs(vCur) : 0.0;
+      if (reachedEnd) {
+        cT.push(t);
+        cX.push(X_MAX);
+        cH.push(0);
+        cV.push(vEndCoaster);
+        cS.push(distTravelled);
+        cLossSpec.push(Math.max(0, g * H - 0.5 * vEndCoaster * vEndCoaster));
+      }
+
+      // Inclined Plane motion
+      const Lramp = Math.hypot(rampX, H);
+      const sinTh = H / Lramp;
+      const cosTh = rampX / Lramp;
+      const aRamp = Math.max(0, g * sinTh - mu * g);
+      const rampStalled = aRamp <= 1e-5;
+      const rampT = rampStalled ? 0.5 : Math.sqrt(2 * Lramp / aRamp);
+      const vEndRamp = rampStalled ? 0.0 : aRamp * rampT;
+
+      const vIdeal = Math.sqrt(2 * g * H);
+
+      simData = {
+        xs, hs, s, sTotal,
+        coaster: {
+          t: cT, x: cX, h: cH, v: cV, sDist: cS, lossSpec: cLossSpec,
+          T: t, vEnd: vEndCoaster, reachedEnd, stalled,
+        },
+        ramp: {
+          L: Lramp, rxSpan: rampX, sinTh, cosTh, a: aRamp,
+          T: rampT, vEnd: vEndRamp, stalled: rampStalled,
+        },
+        vIdeal,
+      };
+
+      // Update UI labels & badges
+      const badge = document.getElementById("modeBadge");
+      if (mu <= 0.0001) {
+        badge.textContent = "FRICTIONLESS · ½mv² = mgh";
+        badge.classList.remove("friction");
+        document.getElementById("formulaReadout").style.color = "var(--good)";
+        document.getElementById("formulaReadout").textContent =
+          `Ideal: v_end = √(2 × ${g.toFixed(1)} × ${H.toFixed(1)}) = ${vIdeal.toFixed(2)} m/s (Both equal)`;
+        document.getElementById("formulaNote").textContent =
+          "No friction: changing mass (m), inclined plane span (Δx), or peaks A–E keeps both end velocities identical.";
+      } else {
+        badge.textContent = `WITH FRICTION · μ = ${mu.toFixed(2)}`;
+        badge.classList.add("friction");
+        document.getElementById("formulaReadout").style.color = "#fde68a";
+        const cTxt = reachedEnd ? `${vEndCoaster.toFixed(2)} m/s` : "Stalled on track!";
+        const rTxt = rampStalled ? "Stalled!" : `${vEndRamp.toFixed(2)} m/s`;
+        document.getElementById("formulaReadout").textContent =
+          `Ramp: ${rTxt}   |   Coaster: ${cTxt}   (Ideal: ${vIdeal.toFixed(2)} m/s)`;
+        document.getElementById("formulaNote").textContent =
+          "With friction, energy turns into heat along the track. The red dashed line shows max reachable height—explaining why peaks C, D, E must be lower!";
+      }
+
+      document.getElementById("pathInfo").textContent =
+        `Coaster path: ${sTotal.toFixed(2)} m | Ramp path: ${Lramp.toFixed(2)} m`;
+    }
+
+    function sampleCoaster(physT) {
+      const c = simData.coaster;
+      if (physT <= 0) return { x: 0, h: params.H, v: 0, sDist: 0, done: false, stalled: false };
+      if (physT >= c.T) {
+        const last = c.t.length - 1;
+        return {
+          x: c.x[last], h: c.h[last], v: c.v[last],
+          sDist: c.sDist[last], done: true, stalled: !c.reachedEnd,
+        };
+      }
+      const arr = c.t;
+      let lo = 0, hi = arr.length - 1;
+      while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1;
+        if (arr[mid] <= physT) lo = mid; else hi = mid;
+      }
+      const f = (physT - arr[lo]) / Math.max(1e-9, arr[hi] - arr[lo]);
+      return {
+        x: c.x[lo] + f * (c.x[hi] - c.x[lo]),
+        h: c.h[lo] + f * (c.h[hi] - c.h[lo]),
+        v: c.v[lo] + f * (c.v[hi] - c.v[lo]),
+        sDist: c.sDist[lo] + f * (c.sDist[hi] - c.sDist[lo]),
+        done: false,
+        stalled: false,
+      };
+    }
+
+    function sampleRamp(physT) {
+      const r = simData.ramp;
+      if (r.stalled) return { x: 0, h: params.H, v: 0, sDist: 0, done: true, stalled: true };
+      if (physT <= 0) return { x: 0, h: params.H, v: 0, sDist: 0, done: false, stalled: false };
+      if (physT >= r.T) return { x: r.rxSpan, h: 0, v: r.vEnd, sDist: r.L, done: true, stalled: false };
+      const s = 0.5 * r.a * physT * physT;
+      return {
+        x: s * r.cosTh,
+        h: Math.max(0, params.H - s * r.sinTh),
+        v: r.a * physT,
+        sDist: s,
+        done: false,
+        stalled: false,
+      };
+    }
+
+    // -----------------------------------------------------------------------
+    // Rendering
+    // -----------------------------------------------------------------------
+    const simCanvas = document.getElementById("simCanvas");
+    const ctx = simCanvas.getContext("2d");
+    const graphCanvas = document.getElementById("graphCanvas");
+    const gctx = graphCanvas.getContext("2d");
+
+    const PAD_L = 58, PAD_R = 34;
+    const TRACK_W = simCanvas.width - PAD_L - PAD_R;
+    const COASTER_BOTTOM = 240, TOP_AREA_H = 190;
+    const RAMP_BOTTOM = 480, BOT_AREA_H = 190;
+
+    function toCanvasX(xm) { return PAD_L + (xm / X_MAX) * TRACK_W; }
+    function toCoasterY(hm) { return COASTER_BOTTOM - (hm / Math.max(params.H, 0.1)) * TOP_AREA_H; }
+    function toRampY(hm) { return RAMP_BOTTOM - (hm / Math.max(params.H, 0.1)) * BOT_AREA_H; }
+
+    let animTime = 0;
+    let playing = false;
+    let lastFrameMs = null;
+    let historyC = [];
+    let historyR = [];
+
+    function drawAll() {
+      const W = simCanvas.width, Hpx = simCanvas.height;
+      ctx.clearRect(0, 0, W, Hpx);
+
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 1;
+      for (const baseY of [COASTER_BOTTOM, RAMP_BOTTOM]) {
+        ctx.beginPath();
+        ctx.moveTo(PAD_L - 10, baseY);
+        ctx.lineTo(W - PAD_R + 10, baseY);
+        ctx.stroke();
+      }
+
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = "#334155";
+      ctx.beginPath();
+      ctx.moveTo(PAD_L, toCoasterY(params.H));
+      ctx.lineTo(W - PAD_R, toCoasterY(params.H));
+      ctx.moveTo(PAD_L, toRampY(params.H));
+      ctx.lineTo(W - PAD_R, toRampY(params.H));
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "12px system-ui, sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText(`${params.H.toFixed(1)} m`, PAD_L - 8, toCoasterY(params.H) + 4);
+      ctx.fillText("0 m", PAD_L - 8, COASTER_BOTTOM + 4);
+      ctx.fillText(`${params.H.toFixed(1)} m`, PAD_L - 8, toRampY(params.H) + 4);
+      ctx.fillText("0 m", PAD_L - 8, RAMP_BOTTOM + 4);
+
+      ctx.textAlign = "left";
+      ctx.font = "bold 13px system-ui, sans-serif";
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillText("Ball Roller Coaster (Fig. 7.22) — Drag peaks A–E", PAD_L + 10, 26);
+      ctx.fillStyle = "#fbbf24";
+      ctx.fillText(`Inclined Plane (Same Height H = ${params.H.toFixed(1)} m, Span = ${params.rampX.toFixed(1)} m)`, PAD_L + 10, 272);
+
+      // Support pillars
+      ctx.strokeStyle = "#26334d";
+      ctx.lineWidth = 2;
+      for (const nd of nodes) {
+        if (["Start", "A", "C", "D", "E"].includes(nd.name)) {
+          const cx = toCanvasX(nd.x);
+          const cy = toCoasterY(nd.hRatio * params.H);
+          ctx.beginPath();
+          ctx.moveTo(cx, COASTER_BOTTOM);
+          ctx.lineTo(cx, cy);
+          ctx.stroke();
+        }
+      }
+
+      // Max reachable height dashed curve when friction > 0
+      if (params.mu > 0.0001) {
+        ctx.save();
+        ctx.setLineDash([6, 5]);
+        ctx.strokeStyle = "#fb7185";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i < simData.xs.length; i += 8) {
+          const hMax = Math.max(0, params.H - params.mu * simData.s[i]);
+          const px = toCanvasX(simData.xs[i]);
+          const py = toCoasterY(hMax);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = "#fda4af";
+        ctx.font = "11px system-ui, sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillText("Max reachable height (drops from friction)", W - PAD_R - 4, toCoasterY(params.H) + 16);
+      }
+
+      // Roller coaster curve
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      for (let i = 0; i < simData.xs.length; i++) {
+        const px = toCanvasX(simData.xs[i]);
+        const py = toCoasterY(simData.hs[i]);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Node handles A-E
+      for (const nd of nodes) {
+        if (!["Start", "A", "B", "C", "D", "E", "End"].includes(nd.name)) continue;
+        const px = toCanvasX(nd.x);
+        const py = toCoasterY(nd.hRatio * params.H);
+        ctx.beginPath();
+        ctx.arc(px, py, nd.draggable ? 6 : 4, 0, Math.PI * 2);
+        ctx.fillStyle = nd.draggable ? "#ffffff" : "#94a3b8";
+        ctx.fill();
+        if (nd.draggable) {
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = "bold 12px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        const dy = nd.name === "B" || nd.name === "End" ? 18 : -12;
+        ctx.fillText(nd.name, px, py + dy);
+      }
+
+      // Inclined plane wedge
+      ctx.beginPath();
+      ctx.moveTo(toCanvasX(0), RAMP_BOTTOM);
+      ctx.lineTo(toCanvasX(0), toRampY(params.H));
+      ctx.lineTo(toCanvasX(params.rampX), RAMP_BOTTOM);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(30, 41, 59, 0.7)";
+      ctx.fill();
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(toCanvasX(0), toRampY(params.H));
+      ctx.lineTo(toCanvasX(params.rampX), RAMP_BOTTOM);
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      const stC = sampleCoaster(animTime);
+      const stR = sampleRamp(animTime);
+
+      function drawBall(px, py, color, vVal, done, stalled) {
+        ctx.beginPath();
+        ctx.arc(px, py, 14, 0, Math.PI * 2);
+        ctx.fillStyle = color === "#38bdf8" ? "rgba(56,189,248,0.22)" : "rgba(251,191,36,0.22)";
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(px, py, 8.5, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        if (done) {
+          ctx.fillStyle = stalled ? "#fda4af" : (params.mu <= 0.0001 ? "#6ee7b7" : "#fde68a");
+          ctx.font = "bold 12px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          const txt = stalled ? "Stalled!" : `v = ${vVal.toFixed(2)} m/s`;
+          ctx.fillText(txt, Math.min(W - 60, Math.max(80, px - 22)), py - 16);
+        }
+      }
+
+      drawBall(toCanvasX(stC.x), toCoasterY(stC.h), "#38bdf8", stC.v, stC.done, stC.stalled);
+      drawBall(toCanvasX(stR.x), toRampY(stR.h), "#fbbf24", stR.v, stR.done, stR.stalled);
+
+      updateTelemetry(stC, stR);
+      drawGraph();
+    }
+
+    function updateTelemetry(stC, stR) {
+      const m = params.m, g = params.g, E0 = m * g * params.H;
+
+      const peC = m * g * stC.h;
+      const keC = 0.5 * m * stC.v * stC.v;
+      const mechC = peC + keC;
+      const lossC = Math.max(0, E0 - mechC);
+      document.getElementById("cSpeed").textContent = stC.stalled ? "Stalled" : `v = ${stC.v.toFixed(2)} m/s`;
+      document.getElementById("cSpeed").style.color = stC.stalled ? "#fda4af" : (stC.done ? "#6ee7b7" : "#f8fafc");
+      document.getElementById("cSub").textContent = `h = ${stC.h.toFixed(2)} m · t = ${Math.min(animTime, simData.coaster.T).toFixed(2)} s`;
+      document.getElementById("cBarPE").style.width = `${(peC / E0) * 100}%`;
+      document.getElementById("cBarKE").style.width = `${(keC / E0) * 100}%`;
+      document.getElementById("cBarLoss").style.width = `${(lossC / E0) * 100}%`;
+      document.getElementById("cBarTot").style.width = `${(mechC / E0) * 100}%`;
+      document.getElementById("cValPE").textContent = `${peC.toFixed(1)} J`;
+      document.getElementById("cValKE").textContent = `${keC.toFixed(1)} J`;
+      document.getElementById("cValLoss").textContent = `${lossC.toFixed(1)} J`;
+      document.getElementById("cValTot").textContent = `${mechC.toFixed(1)} J`;
+
+      const peR = m * g * stR.h;
+      const keR = 0.5 * m * stR.v * stR.v;
+      const mechR = peR + keR;
+      const lossR = Math.max(0, E0 - mechR);
+      document.getElementById("rSpeed").textContent = stR.stalled ? "Stalled" : `v = ${stR.v.toFixed(2)} m/s`;
+      document.getElementById("rSpeed").style.color = stR.stalled ? "#fda4af" : (stR.done ? "#6ee7b7" : "#f8fafc");
+      document.getElementById("rSub").textContent = `h = ${stR.h.toFixed(2)} m · t = ${Math.min(animTime, simData.ramp.T).toFixed(2)} s`;
+      document.getElementById("rBarPE").style.width = `${(peR / E0) * 100}%`;
+      document.getElementById("rBarKE").style.width = `${(keR / E0) * 100}%`;
+      document.getElementById("rBarLoss").style.width = `${(lossR / E0) * 100}%`;
+      document.getElementById("rBarTot").style.width = `${(mechR / E0) * 100}%`;
+      document.getElementById("rValPE").textContent = `${peR.toFixed(1)} J`;
+      document.getElementById("rValKE").textContent = `${keR.toFixed(1)} J`;
+      document.getElementById("rValLoss").textContent = `${lossR.toFixed(1)} J`;
+      document.getElementById("rValTot").textContent = `${mechR.toFixed(1)} J`;
+    }
+
+    function drawGraph() {
+      const W = graphCanvas.width, H = graphCanvas.height;
+      gctx.clearRect(0, 0, W, H);
+      const padL = 46, padR = 16, padT = 16, padB = 28;
+      const gw = W - padL - padR, gh = H - padT - padB;
+
+      const tMax = Math.max(simData.coaster.T, simData.ramp.T, 1.0);
+      const vMax = Math.max(simData.vIdeal * 1.15, 1.0);
+
+      gctx.strokeStyle = "#334155";
+      gctx.lineWidth = 1;
+      gctx.beginPath();
+      gctx.moveTo(padL, padT);
+      gctx.lineTo(padL, padT + gh);
+      gctx.lineTo(padL + gw, padT + gh);
+      gctx.stroke();
+
+      const yIdeal = padT + gh - (simData.vIdeal / vMax) * gh;
+      gctx.save();
+      gctx.setLineDash([4, 4]);
+      gctx.strokeStyle = "#34d399";
+      gctx.beginPath();
+      gctx.moveTo(padL, yIdeal);
+      gctx.lineTo(padL + gw, yIdeal);
+      gctx.stroke();
+      gctx.restore();
+
+      gctx.fillStyle = "#6ee7b7";
+      gctx.font = "11px system-ui, sans-serif";
+      gctx.textAlign = "right";
+      gctx.fillText(`Ideal √(2gH)=${simData.vIdeal.toFixed(1)}`, padL + gw - 4, yIdeal - 4);
+
+      gctx.fillStyle = "#94a3b8";
+      gctx.fillText("0", padL - 6, padT + gh + 4);
+      gctx.fillText(`${vMax.toFixed(0)} m/s`, padL - 6, padT + 8);
+      gctx.textAlign = "center";
+      gctx.fillText(`Time (0 to ${tMax.toFixed(2)} s)`, padL + gw / 2, H - 6);
+
+      function plotSeries(pts, color) {
+        if (pts.length < 2) return;
+        gctx.strokeStyle = color;
+        gctx.lineWidth = 2.5;
+        gctx.beginPath();
+        for (let i = 0; i < pts.length; i++) {
+          const x = padL + (pts[i].t / tMax) * gw;
+          const y = padT + gh - (pts[i].v / vMax) * gh;
+          if (i === 0) gctx.moveTo(x, y); else gctx.lineTo(x, y);
+        }
+        gctx.stroke();
+      }
+
+      plotSeries(historyC, "#38bdf8");
+      plotSeries(historyR, "#fbbf24");
+    }
+
+    // -----------------------------------------------------------------------
+    // Animation Loop
+    // -----------------------------------------------------------------------
+    function tick(nowMs) {
+      if (playing) {
+        if (lastFrameMs !== null) {
+          const dtReal = Math.min(0.05, (nowMs - lastFrameMs) / 1000);
+          animTime += dtReal * params.speedScale;
+          const tMax = Math.max(simData.coaster.T, simData.ramp.T);
+          const stC = sampleCoaster(animTime);
+          const stR = sampleRamp(animTime);
+          historyC.push({ t: Math.min(animTime, simData.coaster.T), v: stC.v });
+          historyR.push({ t: Math.min(animTime, simData.ramp.T), v: stR.v });
+          if (animTime >= tMax) {
+            animTime = tMax;
+            playing = false;
+            document.getElementById("btnPause").textContent = "Pause";
+          }
+        }
+        lastFrameMs = nowMs;
+      } else {
+        lastFrameMs = null;
+      }
+      drawAll();
+      requestAnimationFrame(tick);
+    }
+
+    // -----------------------------------------------------------------------
+    // Dragging Peaks A-E
+    // -----------------------------------------------------------------------
+    let dragNode = null;
+
+    function canvasMousePos(evt) {
+      const rect = simCanvas.getBoundingClientRect();
+      return {
+        x: (evt.clientX - rect.left) * (simCanvas.width / rect.width),
+        y: (evt.clientY - rect.top) * (simCanvas.height / rect.height),
+      };
+    }
+
+    simCanvas.addEventListener("pointerdown", (e) => {
+      const p = canvasMousePos(e);
+      for (const nd of nodes) {
+        if (!nd.draggable) continue;
+        const nx = toCanvasX(nd.x);
+        const ny = toCoasterY(nd.hRatio * params.H);
+        if (Math.hypot(p.x - nx, p.y - ny) < 16) {
+          dragNode = nd;
+          simCanvas.classList.add("dragging");
+          simCanvas.setPointerCapture(e.pointerId);
+          playing = false;
+          resetSim(false);
+          break;
+        }
+      }
+    });
+
+    simCanvas.addEventListener("pointermove", (e) => {
+      if (!dragNode) return;
+      const p = canvasMousePos(e);
+      const hNew = ((COASTER_BOTTOM - p.y) / TOP_AREA_H) * params.H;
+      const clampedH = Math.max(0.05 * params.H, Math.min(0.92 * params.H, hNew));
+      dragNode.hRatio = clampedH / params.H;
+      recomputePhysics();
+    });
+
+    simCanvas.addEventListener("pointerup", () => {
+      dragNode = null;
+      simCanvas.classList.remove("dragging");
+    });
+
+    // -----------------------------------------------------------------------
+    // UI Listeners
+    // -----------------------------------------------------------------------
+    function resetSim(startPlaying = false) {
+      animTime = 0;
+      historyC = [{ t: 0, v: 0 }];
+      historyR = [{ t: 0, v: 0 }];
+      playing = startPlaying;
+      lastFrameMs = null;
+      document.getElementById("btnPause").textContent = "Pause";
+    }
+
+    function setFrictionValue(muVal) {
+      params.mu = muVal;
+      document.getElementById("sliderMu").value = muVal.toFixed(2);
+      document.getElementById("chkFriction").checked = muVal > 0.0001;
+      document.getElementById("valMu").textContent = muVal > 0.0001 ? `μ = ${muVal.toFixed(2)} (On)` : "μ = 0.00 (Off)";
+      document.getElementById("valMuDetail").textContent = `${Math.round(muVal * 100)}% of weight`;
+      recomputePhysics();
+      resetSim(false);
+    }
+
+    document.getElementById("chkFriction").addEventListener("change", (e) => {
+      setFrictionValue(e.target.checked ? (params.mu > 0 ? params.mu : 0.10) : 0.00);
+    });
+    document.getElementById("sliderMu").addEventListener("input", (e) => {
+      setFrictionValue(parseFloat(e.target.value));
+    });
+    document.querySelectorAll(".mu-preset").forEach(btn => {
+      btn.addEventListener("click", () => setFrictionValue(parseFloat(btn.dataset.mu)));
+    });
+
+    document.getElementById("btnDrop").addEventListener("click", () => resetSim(true));
+    document.getElementById("btnPause").addEventListener("click", () => {
+      const tMax = Math.max(simData.coaster.T, simData.ramp.T);
+      if (animTime >= tMax) return;
+      playing = !playing;
+      document.getElementById("btnPause").textContent = playing ? "Pause" : "Resume";
+    });
+    document.getElementById("btnReset").addEventListener("click", () => resetSim(false));
+    document.getElementById("btnResetShape").addEventListener("click", () => {
+      nodes = DEFAULT_NODES.map(n => ({ ...n }));
+      recomputePhysics();
+      resetSim(false);
+    });
+
+    document.querySelectorAll(".speed-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".speed-btn").forEach(b => b.classList.remove("active-pill"));
+        btn.classList.add("active-pill");
+        params.speedScale = parseFloat(btn.dataset.speed);
+      });
+    });
+
+    function bindSlider(id, key, labelId, fmt) {
+      const el = document.getElementById(id);
+      el.addEventListener("input", () => {
+        params[key] = parseFloat(el.value);
+        document.getElementById(labelId).textContent = fmt(params[key]);
+        recomputePhysics();
+        resetSim(false);
+      });
+    }
+
+    bindSlider("sliderH", "H", "valH", v => `${v.toFixed(1)} m`);
+    bindSlider("sliderG", "g", "valG", v => `${v.toFixed(1)} m/s²`);
+    bindSlider("sliderM", "m", "valM", v => `${v.toFixed(1)} kg`);
+    bindSlider("sliderRampX", "rampX", "valRampX", v => `${v.toFixed(1)} m`);
+
+    document.querySelectorAll(".g-preset").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const gVal = parseFloat(btn.dataset.g);
+        params.g = gVal;
+        document.getElementById("sliderG").value = gVal;
+        document.getElementById("valG").textContent = `${gVal.toFixed(1)} m/s²`;
+        recomputePhysics();
+        resetSim(false);
+      });
+    });
+
+    recomputePhysics();
+    resetSim(false);
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
